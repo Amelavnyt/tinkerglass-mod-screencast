@@ -108,14 +108,14 @@ them rather than a fake one.
   frame's format, size, strides and plane count to the bridge log. The session ends with the
   reason on a missing library or symbol, an unavailable channel, no frame (no link), a changed
   frame size, or the service dying.
-- **Home**: the bridge writes `status` in its run directory ([docs/mods.md](../../docs/mods.md),
+- **Home**: the bridge writes `status` in its run directory ([docs/mods.md](https://github.com/tinkerglass-org/tinkerglass/blob/main/docs/mods.md),
   Home) while it runs: starting (amber), waiting for a PC on USB or a viewer on the network's
   address and port (blue), casting (green, with the stream format beside each viewer). It removes the file when it exits; the switch
   on its page is on while the file's `pid` lives.
 
 ## Over the network
 
-The link is the [Network mod](../network/README.md)'s (Screen Cast requires it: a build or install
+The link is the [Network mod](https://github.com/tinkerglass-org/tinkerglass-mod-network/blob/main/README.md)'s (Screen Cast requires it: a build or install
 of Screen Cast carries it), and the Network switch is the only thing that turns it on: switch Network
 on first (More → tinkerglass → Mods → Network, then OK on the switch at the top of its page; its Mode
 setting picks hotspot or join), then the Screen Cast switch on its own page.

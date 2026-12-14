@@ -1,18 +1,10 @@
-<script module lang="ts">
-  import { LISTENER_FIELDS } from "./settings.ts";
-  /** The settings this panel shows itself (Listeners.svelte); the mod card's form leaves them out. */
-  export const handles: string[] = [...LISTENER_FIELDS];
-</script>
-
 <script lang="ts">
   // Screen Cast panel: the goggles' liveview or the drone's camera on this page, over the USB video
   // interface. The bridge is started through the control link; no ADB involved.
   import { onDestroy, onMount } from "svelte";
+  import type { PanelClient } from "#tg/panel";
   import Listeners from "./Listeners.svelte";
-  import { app } from "#web/app.svelte.ts";
-  import Message from "#web/components/Message.svelte";
-  import { Role } from "#core/link.ts";
-  import { startCast, type Cast } from "./cast.ts";
+  import { startCast, type Cast } from "./panel-cast.ts";
   import type { AccessUnit } from "./h264.ts";
   import CastHealth from "./CastHealth.svelte";
   import { Health, type Snapshot } from "./health.ts";
@@ -20,6 +12,7 @@
   import { nv12Size, nv12ToRgba } from "./nv12.ts";
   import { PIXFMT, type Format, type Info } from "./wire.ts";
 
+  let { client }: { client: PanelClient } = $props();
   const FORMAT_KEY = "tinkerglass.screencast.format";
   const FORMATS: Format[] = ["h264", "nv12"];
   const h264Ok = canDecodeH264();
@@ -79,8 +72,6 @@
   }
 
   async function start() {
-    const usb = app.usb ?? app.dev?.usb;
-    if (!usb) return;
     note = "";
     if (format === "h264" && !h264Ok) { note = H264_UNSUPPORTED; return; }
     starting = true;
@@ -90,10 +81,10 @@
     try {
       if (format === "h264" && canvas) player = newPlayer();
       const started = await startCast({
-        usb, control: app.link, role: Role.WEB_APP, client: "tinkerglass web app", health,
+        client, health,
         want: format === "h264" ? { format } : { format, scale, fps },
         onFrame: frame,
-        onLog: (l) => app.log(`screencast: ${l}`),
+        onLog: (l) => console.info(`screencast: ${l}`),
         signal: pending.signal,
       });
       if (destroyed) { await started.stop("page left"); return; }      // the panel went away while starting
@@ -115,15 +106,6 @@
   onDestroy(() => { destroyed = true; clearInterval(tick); pending?.abort(); void cast?.stop("page left"); player?.close(); });
 </script>
 
-{#if app.usbStock}
-<div class="stack tight">
-  <div class="note warn small">
-    <strong>The goggles are in DJI's USB mode.</strong>
-    <span>Screen Cast needs the tinkerglass USB mode (a power-on start enters it by itself).</span>
-  </div>
-  <div><button class="primary" onclick={app.switchUsb} disabled={!!app.busy}>{app.busy === "Switching USB" ? "Switching…" : "Switch USB for PC apps"}</button></div>
-</div>
-{:else}
 <div class="stack tight">
   <p class="small muted">
     {#if format === "h264"}The goggles' own H.264 liveview: the drone's video with the OSD, as the phone app gets it.{:else}The drone's own camera picture, without OSD or menus, as raw frames (USB 2.0 carries 720×540 at about 28 fps or the full 1440×1080 at about 10).{/if}
@@ -152,7 +134,8 @@
         </select>
       </label>
     </div>
-    <div><button class="primary" onclick={start} disabled={starting || !(app.usb ?? app.dev?.usb)}>{starting ? "Starting…" : "Start"}</button></div>
+    <div><button class="primary" onclick={start} disabled={starting}>{starting ? "Starting…" : "Start"}</button></div>
+    <p class="small muted">If the goggles are in DJI USB mode, use “Switch for PC apps” above before starting.</p>
   {:else}
     <div class="row">
       <button onclick={stop}>Stop</button>
@@ -168,10 +151,9 @@
   {#if snap}<CastHealth {snap} />{/if}
   <canvas bind:this={canvas} class:hidden={!cast} aria-label="The goggles' video"></canvas>
   {#if format === "h264" && !h264Ok && !cast}<div class="small muted">{H264_UNSUPPORTED}</div>{/if}
-  {#if note}<div class="small muted"><Message text={note} /></div>{/if}
+  {#if note}<div class="small muted" role="status">{note}</div>{/if}
 </div>
-{/if}
-<Listeners />
+<Listeners {client} />
 
 <style>
   .tight { gap: 8px; }
