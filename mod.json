@@ -18,7 +18,7 @@
     "zv902": "1.0.1600"
   },
   "requires": {
-    "network": "^0.3.0"
+    "network": "^0.3.0 || ^0.4.0"
   },
   "default": false,
   "maturity": "beta",
